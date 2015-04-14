@@ -5,4 +5,4 @@
 1. [Clients](Clients)
 1. [Metadata](Metadata)
 1. Scripts
-   - [openclinica_fdw](scripts/openclinica_fdw)
+   - [openclinica_fdw](openclinica_fdw)
