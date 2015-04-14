@@ -3,6 +3,7 @@
 1. [Setup](Setup)
 1. [Maintenance](Maintenance)
 1. [Clients](Clients)
-1. [Metadata](Metadata)
 1. Scripts
-   - [openclinica_fdw](openclinica_fdw)
+   - [openclinica_fdw](scripts_openclinica_fdw)
+   - [dm](scripts_dm)
+   - [study](scripts_study)
