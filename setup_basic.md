@@ -148,6 +148,7 @@ Name: step3_study
 Definition:
     TABLE dm.refresh_matviews_study
 ```
+```
 Name: step4_rebuild_study
 Definition: 
     SELECT openclinica_fdw.dm_drop_study_schema_having_new_definitions();
