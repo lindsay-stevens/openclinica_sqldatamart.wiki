@@ -38,7 +38,13 @@ In general, the Windows features used have equivalents in Linux, e.g. SSPI funct
 ## Software Dependencies
 The following software was current at the time of writing, and is required to complete the setup:
 
-- Win32 OpenSSL v1.0.0o Light
 - Postgresql 9.3.5.
 - PgAgent 3.4.0.
-- psqlODBC 09_03_0400.
+- Win32 OpenSSL v1.0.0o Light (advanced setup)
+- psqlODBC 09_03_0400. (clients)
+
+## Process Flowchart
+[[images/sqldatamart_overview.png]]
+
+## Example Output for a Study
+[[images/example_output_for_a_study.png]]
