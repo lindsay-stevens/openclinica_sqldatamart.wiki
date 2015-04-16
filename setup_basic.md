@@ -25,7 +25,6 @@ CREATE ROLE "openclinica_select"
     NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE;
 GRANT CONNECT ON DATABASE openclinica to openclinica_select;
 GRANT USAGE ON SCHEMA public to openclinica_select;
-GRANT SELECT ON ALL TABLES IN SCHEMA public to openclinica_select;
 ```
 
 - For postgres 9.0+, the run the following command:
