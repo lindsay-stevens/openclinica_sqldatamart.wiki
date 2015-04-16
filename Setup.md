@@ -1,8 +1,31 @@
 # Setup
 
+## Summary
+On OC server:
+- [Prepare OC Root Certificate](#Prepare OC Root Certificate)
+- [Create an OC Postgres Login Role for OCDM](#Create an OC Postgres Login Role for OCDM)
+- [Update the OC postgres Host Based Authentication file](#Update the OC postgres Host Based Authentication file)
+
+On OCDM server:
+- [Obtain OCDM Server TLS Certificate](#Obtain OCDM Server TLS Certificate)
+- [Prepare OCDM Root Certificate](#Prepare OCDM Root Certificate)
+- [Create a Domain Service Account for the OCDM PostgreSQL Services](#Create a Domain Service Account for the OCDM PostgreSQL Services)
+- [Install PostgreSQL on OCDM](#Install PostgreSQL on OCDM)
+- [Grant Windows Folder Permissions to the Domain Service Account](#Grant Windows Folder Permissions to the Domain Service Account)
+- [Change Postgres Service Accounts](#Change Postgres Service Accounts)
+- [Update the pgAgent binPath](#Update the pgAgent binPath)
+- [Update the postgres User Name Map file](#Update the postgres User Name Map file)
+- [Update the postgres Global User Configuration file](#Update the postgres Global User Configuration file)
+- [Start the postgres service](#Start the postgres service)
+- [Create postgres OpenClinica Report Database](#Create postgres OpenClinica Report Database)
+- [Create a postgres *pgAgent* Role](#Create a postgres *pgAgent* Role)
+- [Create a postgres Login Role for the Domain Service Account](#Create a postgres Login Role for the Domain Service Account)
+- [Start the postgres *pgAgent* service](#Start the postgres *pgAgent* service)
+- [Create pgAgent Job to Update Database](#Create pgAgent Job to Update Database)
+
 ## Steps to Complete on OC Server
 
-### Prepare Root Certificate
+### Prepare OC Root Certificate
 Before opening a secure connection, a client should check the certificate presented by the server. One of the checks is that it was issued by a trusted certificate. It is common that a CA will issue a certificate using an intermediate certificates that is issued by another certificate, and so on, and these must also be checked.
 
 Windows maintains a certificate store that has common CA root and intermediate certificates, but the libpq library that postgres and psqlODBC use does not currently interact with this store. Libpq currently only accepts one file for a issuing certificate to use for checking the server certificate. When there are intermediate certificates, these must be included in the same file.
@@ -21,29 +44,59 @@ Windows maintains a certificate store that has common CA root and intermediate c
 
 - Copy this *root.crt* file to the OCDM server, as OCDM will use it when connecting to OC.
 
-### Create a Postgres Login Role for OCDM
+### Create an OC Postgres Login Role for OCDM
 In order to retrieve data, OCDM needs to be able to connect to OC, which requires a login user on the OC postgres server. This server to server connection requires password authentication, as it cannot use SSPI.
 
-- Log in to OC postgres as a superuser and run the following commands to create a role with the necessary permissions:
+- Log in to OC postgres as a superuser and run the following commands to create
+  a role with the necessary permissions:
 
 ```sql
 CREATE ROLE "openclinica_select"
-    NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
+    NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE;
 GRANT CONNECT ON DATABASE openclinica to openclinica_select;
 GRANT USAGE ON SCHEMA public to openclinica_select;
 GRANT SELECT ON ALL TABLES IN SCHEMA public to openclinica_select;
+```
+
+- For postgres 9.0+, the run the following command:
+
+```sql
+GRANT SELECT ON ALL TABLES IN SCHEMA public to openclinica_select;
+```
+
+- For postgres <9.0, run the following commands:
+
+```sql
+CREATE FUNCTION public.grant_select_on_all_tables_in_schema()
+RETURNS VOID AS
+$$DECLARE r record;
+BEGIN
+FOR r IN
+    SELECT 'GRANT SELECT ON ' || relname || ' TO openclinica_select;' as grant
+    FROM pg_class JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace
+    WHERE nspname = 'public' AND relkind IN ('r', 'v')
+LOOP
+    EXECUTE r.grant;
+END LOOP;
+END;$$
+LANGUAGE plpgsql VOLATILE;
+SELECT public.grant_select_on_all_tables_in_schema();
+DROP FUNCTION public.grant_select_on_all_tables_in_schema();
 ```
 
 - Run the following commands to create a login role for the connection:
 
 ```sql
 CREATE ROLE ocdm_fdw WITH LOGIN ENCRYPTED PASSWORD 'aGoodPassword'
-  NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
+  NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE;
 GRANT openclinica_select TO ocdm_fdw;
 ```
 
-### Update the OC postgres Host Based Authentication file (pg_hba.conf)
-- Add a row to allow connections to OC from OCDM (in addition to existing local rows, ensure there is no conflict):
+### Update the OC postgres Host Based Authentication file
+The Host Based Authentication file (pg_hba.conf) can be found in the postgres
+data directory.
+- Add a row to allow connections to OC from OCDM (in addition to existing local
+  rows, ensure there is no conflict):
 
 ```
 # TYPE  DATABASE        USER                 ADDRESS                 METHOD
@@ -52,7 +105,7 @@ hostssl openclinica     ocdm_fdw             ocdmIPAddress/32         md5
 
 ## Steps to Complete on OCDM Server
 
-### Obtain Server TLS Certificate
+### Obtain OCDM Server TLS Certificate
 The following uses OpenSSL for Windows to generate a Certificate Signing Request (CSR).
 
 - Install OpenSSL for Windows (available form Shining Light Productions)
@@ -67,7 +120,7 @@ C:\OpenSSL-Win32\bin\openssl.exe req -newkey rsa:4096 -sha512 -nodes -subj "/C=m
 
 The secrecy of *server.key* and *server.crt* is very important so do not copy them anywhere outside the server.
 
-### Prepare Root Certificate
+### Prepare OCDM Root Certificate
 As was done for the OC server, a *root.crt* file will be needed for user clients connecting to OCDM.
 
 - Create a *root.crt* file using the OCDM *server.crt* certification path.
@@ -130,8 +183,8 @@ host    all             myDomainServiceAccountName             ::1/128          
 
 SSPI uses the domain credentials of the user to establish authentication, i.e. if the user is currently authenticated with the domain, they are trusted to connect to the database with their domain user name.
 
-### Update the postgres User Name Map file (pg_ident.conf)
-The *pg_ident.conf* file is in the postgres data directory, and allows mapping between system and postgres login roles names.
+### Update the postgres User Name Map file
+The User Name Map file (pg_ident.conf) can be found in the postgres data directory, and allows mapping between system and postgres login roles names.
 
 - Add a row to map domain account users to database usernames without the domain part:
 
@@ -142,10 +195,14 @@ mapsspi       /^(.*)@myDomain$          \1
 
 This means that a client connecting with a domain account name of *myUser*@*myDomain* is mapped to the postgres login role *myUser*. The case of the postgres login role must match the case of the domain account name, e.g. myuser=myuser, Myuser=Myuser, MYUSER=MYUSER.
 
-### Update the postgres Global User Configuration file (postgresql.conf)
-The *postgres.conf* file is in the postgres data directory, and allows control over settings that affect the behaviour and performance of the database server.
+### Update the postgres Global User Configuration file
+The Global User Configuration file (postgres.conf) can be found in the postgres 
+data directory, and allows control over settings that affect the behaviour and 
+performance of the database server.
 
-Settings are disabled by appending a # symbol to the beginning of the line, so remove the # symbol for the lines with the settings shown below. The comments shown here do not need to be added to the *postgresql.conf* file.
+Settings are disabled by appending a # symbol to the beginning of the line, so 
+remove the # symbol for the lines with the settings shown below. The comments 
+shown here do not need to be added to the *postgresql.conf* file.
 
 - Locate the rows with settings shown below and update the default values (adjust depending on expected connections and available ram, below is for 4GB): 
 
@@ -188,9 +245,12 @@ log_connections = on  # log client connections
 log_disconnections = on  # log client disconnections
 log_duration = on  # log duration of submitted queries
 log_statement = 'all'  # log all submitted statements
+
+# - Lock Management -
+max_locks_per_transaction = 10000 # queries can simultaneously affect more than default 64 tables
 ```
 
-### Start the postgres service (postgresql-x64-9.3)
+### Start the postgres service
 - Open services.msc and start the *postgresql-x64-9.3* service.
 
 Note that restarting or stopping this service typically causes the pgAgent service to stop as well. When (re)starting this service (not now, but after setup is complete e.g. for server maintenance), the pgAgent service will need to be started as well.
@@ -247,7 +307,10 @@ GRANT dm_admin TO myDomainServiceAccountName;
 - Open services.msc and start the *pgAgent* service.
 
 ### Create pgAgent Job to Update Database
-To keep the data up to date, the materialized views must be refreshed. So that the data is correct, this should be done in the order they were created. The database also needs to be updated when new studies are created. So that this happens automatically:
+To keep the data up to date, the materialized views must be refreshed. So that 
+the data is correct, this should be done in the order they were created. The 
+database also needs to be updated when new studies are created. So that this 
+happens automatically:
 
 - create a pgAgent job with the following settings:
 
@@ -262,28 +325,61 @@ Host agent: myOCDM_FQDN
 - create the following job step for this job:
 
 ```
-Name: step1_refresh_openclinica_fdw
+Name: step1_openclinica_fdw
 Enabled: True
 Connection Type: Local
 Database: openclinica_fdw_db
 Kind: SQL
 On Error: Fail
-Definition: TABLE dm.refresh_matviews_openclinica_fdw
+Definition: 
+    TABLE dm.refresh_matviews_openclinica_fdw
 ```
 
-- create additional job steps with the same settings as above, except for *Name* and *Definition*, as follows:
+- create additional job steps with the same settings as above, except for 
+*Name* and *Definition*, as follows:
 
 ```
-Name: step2_refresh_dm
+Name: step2_dm
 Definition:
-    /* set query planner params for transaction that improve execution time */
+    /* set query planner params that improve execution time */
     SET LOCAL seq_page_cost = 0.25; /* affects dm.metadata */
     SET LOCAL join_collapse_limit = 1; /* affects dm.clinicaldata */
     TABLE dm.refresh_matviews_dm;
-Name: step3_refresh_study
-Definition: TABLE dm.refresh_matviews_study
-Name: step4_build_new_studies
-Definition: TABLE dm.build_new_study
+```
+```
+Name: step3_study
+Definition:
+    TABLE dm.refresh_matviews_study
+```
+Name: step4_rebuild_study
+Definition: 
+    SELECT openclinica_fdw.dm_drop_study_schema_having_new_definitions();
+    /* next few commands committed individually, otherwise 'out of shared memory' */
+    /* create study schemas that don't already exist */
+    BEGIN;
+    SELECT openclinica_fdw.dm_create_study_schemas();
+    COMMIT;
+    /* create copy of dm matviews in for each study, filtered for that study */
+    BEGIN;
+    SELECT openclinica_fdw.dm_create_study_common_matviews();
+    COMMIT;
+    /* create item group matviews */
+    BEGIN;
+    SELECT openclinica_fdw.dm_create_study_itemgroup_matviews();
+    COMMIT;
+    /* create item group aliases views */
+    BEGIN;
+    SELECT openclinica_fdw.dm_create_study_itemgroup_matviews(TRUE);
+    COMMIT;
+    /* create study roles */
+    SELECT openclinica_fdw.dm_create_study_role();
+    /* grant access to the study schema to the study role */
+    SELECT openclinica_fdw.dm_grant_study_schema_access_to_study_role();
+```
+```
+Name: step5_user_management
+Definition:
+    TABLE dm.user_management_functions;
 ```
 
 - create a schedule for the pgAgent job, with the following settings:
