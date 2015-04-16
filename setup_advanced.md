@@ -129,9 +129,7 @@ The following uses OpenSSL for Windows to generate a Certificate Signing Request
   insert the subject (-subj) parameter details as appropriate:
 
 ```
-C:\OpenSSL-Win32\bin\openssl.exe req -newkey rsa:4096 -sha512 -nodes -subj 
-"/C=myCountry/ST=myState/L=myLocation/O=myOrg/OU=myOrgUnit/CN=myOCDM_FQDN" -out 
-CSR.csr -keyout server.key
+C:\OpenSSL-Win32\bin\openssl.exe req -newkey rsa:4096 -sha512 -nodes -subj "/C=myCountry/ST=myState/L=myLocation/O=myOrg/OU=myOrgUnit/CN=myOCDM_FQDN" -out CSR.csr -keyout server.key
 ```
 
 - Send the CSR file to a Certificate Authority (CA) and request a certificate. 
@@ -314,27 +312,16 @@ The creation of the database is handled by a package of scripts called
 *sqldatamart*. A batch file accepts settings for the database which are 
 substituted into the scripts where necessary. The setup needs to be run as a 
 superuser because it requires a 'CREATE EXTENSION' statement for the foreign 
-data wrapper, which can only be executed by superusers. 
+data wrapper, which can only be executed by superusers.
 
-- Run the sqldatamart batch script with the following settings:
+The build process is controlled by the *dm_build_commands* script. The script 
+includes variables which must be provided to psql during the running of the 
+script. The provided *setup_sqldatamart* Windows batch file sets and passes in 
+the variables. 
 
-```
-set PGHOST=127.0.0.1
-set PGPORT=myOCDM_Port
-set PGUSER=postgres
-set PGPASSWORD=thePostgresSuperuserPassword
-set foreign_server_host_name=myOCDM_FQDN
-set foreign_server_host_address=myOCDM_IP
-set foreign_server_port=myOC_Port
-set foreign_server_database=myOC_DBname
-set foreign_server_user_password=theForeignServer_ocdm_fdw_UserPassword
-set foreign_openclinica_schema_name=myOC_SchemaName
-set "scripts_path=C:\Users\myUserName\Desktop\sqldatamart"
-```
-
-The *scripts_path* setting is the folder where the sqldatamart scripts have be 
-copied to on the server. See the scripts for documentation on their commands 
-and functions.
+- Edit the *setup_sqldatamart* bat file *set* statements to match the values 
+  relevant to the environment.
+- Run the *setup_sqldatamart* bat file.
 
 ### Create a postgres *pgAgent* Role
 The pgAgent scheduler user (in this case, the domain service account) requires 
@@ -440,6 +427,11 @@ Definition:
     SELECT openclinica_fdw.dm_create_study_role();
     /* grant access to the study schema to the study role */
     SELECT openclinica_fdw.dm_grant_study_schema_access_to_study_role();
+    /* if built with datamart_admin_role_name not set to the default of 
+       'dm_admin', the role name must be provided as a string in the following 
+       function, e.g. SELECT dm_reassign_owner_study_matviews('myrolename');
+    */
+    SELECT dm_reassign_owner_study_matviews();
 ```
 ```
 Name: step5_user_management

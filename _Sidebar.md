@@ -1,6 +1,8 @@
 1. [Home](Home)
 1. [Introduction](Introduction)
-1. [Setup](Setup)
+1. Setup
+   - [Basic](setup_basic)
+   - [Advanced](setup_advanced)
 1. [Maintenance](Maintenance)
 1. [Clients](Clients)
 1. Scripts
