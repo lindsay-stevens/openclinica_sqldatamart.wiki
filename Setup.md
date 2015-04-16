@@ -2,13 +2,13 @@
 
 ## Summary
 On OC server:
-- [Prepare OC Root Certificate](#Prepare OC Root Certificate)
-- [Create an OC Postgres Login Role for OCDM](#Create an OC Postgres Login Role for OCDM)
-- [Update the OC postgres Host Based Authentication file](#Update the OC postgres Host Based Authentication file)
+- [Prepare OC Root Certificate](#prepare-oc-root-certificate)
+- [Create an OC Postgres Login Role for OCDM](#create-an-oc-postgres-login-role-for-ocdm)
+- [Update the OC postgres Host Based Authentication file](#update-the-oc-postgres-host-based-authentication-file)
 
 On OCDM server:
-- [Obtain OCDM Server TLS Certificate](#Obtain OCDM Server TLS Certificate)
-- [Prepare OCDM Root Certificate](#Prepare OCDM Root Certificate)
+- [Obtain OCDM Server TLS Certificate](#obtain-ocdm-server-tls-certificate)
+- [Prepare OCDM Root Certificate](#prepare-ocdm-root-certificate)
 - [Create a Domain Service Account for the OCDM PostgreSQL Services](#Create a Domain Service Account for the OCDM PostgreSQL Services)
 - [Install PostgreSQL on OCDM](#Install PostgreSQL on OCDM)
 - [Grant Windows Folder Permissions to the Domain Service Account](#Grant Windows Folder Permissions to the Domain Service Account)
