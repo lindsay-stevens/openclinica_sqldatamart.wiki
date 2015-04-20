@@ -69,7 +69,7 @@ data directory.
 
 ```
 # TYPE  DATABASE        USER                 ADDRESS                 METHOD
-hostssl openclinica     ocdm_fdw             ocdmIPAddress/32         md5
+host openclinica     ocdm_fdw             ocdmIPAddress/32         md5
 ```
 
 ## Steps to Complete on OCDM Server
