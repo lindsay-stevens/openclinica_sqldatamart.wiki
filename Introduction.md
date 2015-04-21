@@ -4,17 +4,17 @@
 
 This document describes the procedures for setting up and maintaining a data warehouse which provides an interface to data from an OpenClinica database.
 
-- [Requirements](#Requirements)
-- [Security Measures](#Security_Measures)
-- [Assumptions](#Assumptions)
-- [Software Dependencies](#Software_Dependencies)
-- [Process Flowchart](#Process_Flowchart)
-- [Output](#Output)
-  - [Core Objects](#Core_Objects)
-  - [Study Schemas](#Study_Schemas)
-    - [Item Group Matviews](#Item_Group_Matviews)
-    - [Item Columns](#Item_Columns)
-    - [Example Output for a Study Schema](#Example_Output_for_a_Study_Schema)
+- [Requirements](#requirements)
+- [Security Measures](#security-measures)
+- [Assumptions](#assumptions)
+- [Software Dependencies](#software-dependencies)
+- [Process Flowchart](#process-flowchart)
+- [Output](#output)
+  - [Core Objects](#core-objects)
+  - [Study Schemas](#study-schemas)
+    - [Item Group Matviews](#item-group-matviews)
+    - [Item Columns](#item-columns)
+    - [Example Output for a Study Schema](#example-output-for-a-study-schema)
 
 ## Requirements
 The OCDM has been implemented to meet the following requirements for working with OpenClinica data:
