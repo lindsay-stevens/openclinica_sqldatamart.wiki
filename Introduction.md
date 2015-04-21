@@ -14,6 +14,7 @@ This document describes the procedures for setting up and maintaining a data war
   - [Study Schemas](#study-schemas)
     - [Item Group Matviews](#item-group-matviews)
     - [Item Columns](#item-columns)
+    - [Item Group Views](#item-group-views)
     - [Example Output for a Study Schema](#example-output-for-a-study-schema)
 
 ## Requirements
@@ -148,6 +149,22 @@ as follows. The choice "_label" columns are always TEXT.
 - DATE (Date) = DATE
 - PDATE (Partial Date) = TEXT
 - FILE (File) = TEXT
+
+#### Item Group Views
+SAS and Stata (and probably other statistical software) have variable name 
+limits somewhere in the region of 32 characters. 
+
+In order to provide compatibility for these programs when retreiving data, for 
+each item group matview, a matching view is created. The view is named with the 
+item group oid, prefixed with "av_", for Alias View. 
+
+In each alias view, the item columns are aliased with the item name, which 
+should be the shortest possible unique identifier. It may be that the item name 
+is still longer than 32 characters, but generally that should not be the case.
+
+For example, an item column named "myitem" with a description "this is my first 
+item with a really long description" would appear as "myitem_this_is_my_first_item_with_a_really_long_desc" 
+in the matview. In the alias view, this column would be renamed to "myitem".
 
 ### Example Output for a Study Schema
 [[images/example_output_for_a_study.png]]
