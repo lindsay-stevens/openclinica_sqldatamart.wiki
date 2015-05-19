@@ -152,6 +152,8 @@ Name: step4_rebuild_study
 Definition: 
     SELECT openclinica_fdw.dm_drop_study_schema_having_new_definitions();
     /* next few commands committed individually, otherwise 'out of shared memory' */
+    /* switch to dm_admin so that it owns all created objects */
+    SET ROLE dm_admin;
     /* create study schemas that don't already exist */
     BEGIN;
     SELECT openclinica_fdw.dm_create_study_schemas();
@@ -168,6 +170,8 @@ Definition:
     BEGIN;
     SELECT openclinica_fdw.dm_create_study_itemgroup_matviews(TRUE);
     COMMIT;
+    /* reset role as dm_admin doesn't have privileges for the next bit */
+    RESET ROLE;
     /* create study roles */
     SELECT openclinica_fdw.dm_create_study_role();
     /* grant access to the study schema to the study role */
@@ -176,7 +180,6 @@ Definition:
        'dm_admin', the role name must be provided as a string in the following 
        function, e.g. SELECT dm_reassign_owner_study_matviews('myrolename');
     */
-    SELECT dm_reassign_owner_study_matviews();
 ```
 ```
 Name: step5_user_management
