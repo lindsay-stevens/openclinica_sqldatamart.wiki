@@ -8,8 +8,9 @@
 ## Summary
 On OCDM server:
 - [Install pgAgent](#install-pgagent)
-- [Update the pgAgent binPath](#update-the-pgagent-binpath)
-- [Create a postgres *pgAgent* Role](#create-a-postgres-*pgagent*-role)
+- [Configure pgAgent](#configure-pgagent)
+  + [Basic Setup](#basic-setup)
+  + [Advanced Setup](#advanced-setup)
 - [Start the postgres *pgAgent* service](#start-the-postgres-*pgagent*-service)
 - [Create pgAgent Job to Update Database](#create-pgagent-job-to-update-database)
 
@@ -18,21 +19,21 @@ in it's own transaction, with the previous one committed before the next one
 starts.
 
 
-### Install pgAgent
+## Install pgAgent
 Re-launch the postgreSQL stackbuilder installer, or get the separate pgAgent 
 installer from the pgAgent website.
 
 
-### Configure pgAgent
+## Configure pgAgent
 
 
-#### Basic Setup
+### Basic Setup
 For the basic setup, the default install will run jobs as the postgres 
 superuser. The only setup to check is that the service binPath has the correct 
 details. See the below section for Advanced setup on updating the binPath.
 
 
-#### Advanced Setup
+### Advanced Setup
 For the advanced setup, the domain service account will be used to run jobs. 
 This role requires *CREATEROLE* privilege as mananging roles is one of the 
 maintenance tasks.
@@ -54,7 +55,7 @@ sc config pgAgent binPath= "C:\Program Files (x86)\pgAgent\bin\pgagent.exe RUN p
 ```
 
 
-### Start the postgres *pgAgent* service
+## Start the postgres *pgAgent* service
 - Open services.msc and start the *pgAgent* service.
 
 
