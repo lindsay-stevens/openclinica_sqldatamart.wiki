@@ -1,5 +1,11 @@
 # Setup
 
+
+## Dependencies
+- PostgreSQL 9.3+
+- Win32 OpenSSL v1.0.0o Light (or any other software that can generate a CSR).
+
+
 ## Summary
 On OC server:
 - [Prepare OC Root Certificate](#prepare-oc-root-certificate)
@@ -13,17 +19,15 @@ On OCDM server:
 - [Install PostgreSQL on OCDM](#install-postgresql-on-ocdm)
 - [Grant Windows Folder Permissions to the Domain Service Account](#grant-windows-folder-permissions-to-the-domain-service-account)
 - [Change Postgres Service Accounts](#change-postgres-service-accounts)
-- [Update the pgAgent binPath](#update-the-pgagent-binpath)
 - [Update the postgres User Name Map file](#update-the-postgres-user-name-map-file)
 - [Update the postgres Global User Configuration file](#update-the-postgres-global-user-configuration-file)
 - [Start the postgres service](#start-the-postgres-service)
 - [Create postgres OpenClinica Report Database](#create-postgres-openclinica-report-database)
-- [Create a postgres *pgAgent* Role](#create-a-postgres-*pgagent*-role)
 - [Create a postgres Login Role for the Domain Service Account](#create-a-postgres-login-role-for-the-domain-service-account)
-- [Start the postgres *pgAgent* service](#start-the-postgres-*pgagent*-service)
-- [Create pgAgent Job to Update Database](#create-pgagent-job-to-update-database)
+
 
 ## Steps to Complete on OC Server
+
 
 ### Prepare OC Root Certificate
 Before opening a secure connection, a client should check the certificate 
@@ -56,6 +60,7 @@ intermediate certificates, these must be included in the same file.
 
 - Copy this *root.crt* file to the OCDM server, as OCDM will use it when 
   connecting to OC.
+
 
 ### Create an OC Postgres Login Role for OCDM
 In order to retrieve data, OCDM needs to be able to connect to OC, which 
@@ -106,6 +111,7 @@ CREATE ROLE ocdm_fdw WITH LOGIN ENCRYPTED PASSWORD 'aGoodPassword'
 GRANT openclinica_select TO ocdm_fdw;
 ```
 
+
 ### Update the OC postgres Host Based Authentication file
 The Host Based Authentication file (pg_hba.conf) can be found in the postgres
 data directory.
@@ -117,7 +123,9 @@ data directory.
 hostssl openclinica     ocdm_fdw             ocdmIPAddress/32         md5
 ```
 
+
 ## Steps to Complete on OCDM Server
+
 
 ### Obtain OCDM Server TLS Certificate
 The following uses OpenSSL for Windows to generate a Certificate Signing Request (CSR).
@@ -137,13 +145,14 @@ C:\OpenSSL-Win32\bin\openssl.exe req -newkey rsa:4096 -sha512 -nodes -subj "/C=m
 The secrecy of *server.key* and *server.crt* is very important so do not copy 
 them anywhere outside the server.
 
+
 ### Prepare OCDM Root Certificate
 As was done for the OC server, a *root.crt* file will be needed for user 
 clients connecting to OCDM.
 
 - Create a *root.crt* file using the OCDM *server.crt* certification path.
-- Copy this *root.crt* file to each client, as described in section *User 
-  Client Connections*
+- Copy this *root.crt* file to each client.
+
 
 ### Create a Domain Service Account for the OCDM PostgreSQL Services
 A domain service account is used for the postgres services, which allows the 
@@ -151,14 +160,15 @@ use of SSPI authentication for user connections to the database, and allows
 control over the level of permissions associated with the account running these 
 services.
 
+
 ### Install PostgreSQL on OCDM
 - Use the Windows installer from postgresql.org.
-- Complete the optional installation of pgAgent job scheduler
 - Choose a good password for the postgres superuser and keep it secret.
 
 There seemed to be a bug in the postgres installation when using double quote 
 characters in the password. The *data* directory would fail to be created. Use 
 lots of other characters instead.
+
 
 ### Grant Windows Folder Permissions to the Domain Service Account
 By default the *data* directory should be created at:
@@ -173,11 +183,11 @@ C:\Program Files\PostgreSQL\9.3\data
   OCDM domain service account. Right-click folder ; Properties ; Security ; 
   Edit ; Add ; enter full domain service account name.
 
+
 ### Change Postgres Service Accounts
 - Open services.msc and stop the *postgresql-x64-9.3* service.
 - Open the service properties and change Log On to use the domain service 
   account credentials
-- Do the same for the *pgAgent* service.
 - Remove the user folder that may have been created for the local postgres user 
   during installation, located at:
 
@@ -187,19 +197,6 @@ C:\Users\postgres
 
 Do not start either service yet, there are more steps to complete.
 
-### Update the pgAgent binPath
-The pgAgent installer defaults to the using the postgres superuser for 
-connecting to postgres, to check for and run jobs. The binPath is the command 
-to start the service and must be updated to use the domain service account 
-login role that will be created in postgres. The pgAgent job information is 
-stored in the postgres database that is automatically created on installation.
-
-- Open an administrator command prompt and execute the following command 
-  (ensure the details are correct):
-
-```
-sc config pgAgent binPath= "C:\Program Files (x86)\pgAgent\bin\pgagent.exe RUN pgAgent host=localhost port=5433 user=myDomainServiceAccountName dbname=postgres"
-```
 
 ### Update the postgres Host Based Authentication file (pg_hba.conf)
 The *pg_hba.conf* file is in the postgres data directory, and allows control 
@@ -224,6 +221,7 @@ SSPI uses the domain credentials of the user to establish authentication, i.e.
 if the user is currently authenticated with the domain, they are trusted to 
 connect to the database with their domain user name.
 
+
 ### Update the postgres User Name Map file
 The User Name Map file (pg_ident.conf) can be found in the postgres data 
 directory, and allows mapping between system and postgres login roles names.
@@ -240,6 +238,7 @@ This means that a client connecting with a domain account name of
 *myUser*@*myDomain* is mapped to the postgres login role *myUser*. The case of 
 the postgres login role must match the case of the domain account name, e.g. 
 myuser=myuser, Myuser=Myuser, MYUSER=MYUSER.
+
 
 ### Update the postgres Global User Configuration file
 The Global User Configuration file (postgres.conf) can be found in the postgres 
@@ -298,13 +297,15 @@ log_statement = 'all'  # log all submitted statements
 max_locks_per_transaction = 10000 # queries can simultaneously affect more than default 64 tables
 ```
 
+
 ### Start the postgres service
 - Open services.msc and start the *postgresql-x64-9.3* service.
 
 Note that restarting or stopping this service typically causes the pgAgent 
-service to stop as well. When (re)starting this service (not now, but after 
-setup is complete e.g. for server maintenance), the pgAgent service will need 
-to be started as well.
+service to stop as well (if installed). When (re)starting this service (not 
+now, but after setup is complete e.g. for server maintenance), the pgAgent 
+service will need to be started as well.
+
 
 ### Create postgres OpenClinica Report Database
 The creation of the database is handled by a package of scripts called 
@@ -321,137 +322,3 @@ the variables.
 - Edit the *setup_sqldatamart* bat file *set* statements to match the values 
   relevant to the environment.
 - Run the *setup_sqldatamart* bat file.
-
-### Create a postgres *pgAgent* Role
-The pgAgent scheduler user (in this case, the domain service account) requires 
-some permissions on the postgres database to run jobs, as the pgAgent settings 
-are stored in the postgres database. 
-
-- Log in to the postgres database as the postgres superuser and run the 
-following commands to create the *pgAgent* role:
-
-```sql
-CREATE ROLE pgagent
-    NOSUPERUSER INHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
-GRANT CONNECT ON DATABASE postgres TO pgagent;
-GRANT ALL ON SCHEMA pgagent TO pgagent;
-GRANT ALL ON ALL TABLES IN SCHEMA pgagent TO pgagent;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA pgagent TO pgagent;
-GRANT ALL ON ALL FUNCTIONS IN SCHEMA pgagent TO pgagent;
-```
-
-### Create a postgres Login Role for the Domain Service Account
-The domain service account will run the scheduled jobs, and perform maintenance 
-on the openclinica_fdw_db database. This role requires *CREATEROLE* privilege 
-as mananging roles is one of the maintenance tasks.
-
-- Run the following commands to create the domain service account user:
-
-```sql
-CREATE ROLE myDomainServiceAccountName LOGIN
-    NOSUPERUSER INHERIT NOCREATEDB CREATEROLE NOREPLICATION;
-GRANT pgagent TO myDomainServiceAccountName;
-GRANT dm_admin TO myDomainServiceAccountName;
-```
-
-### Start the postgres *pgAgent* service
-- Open services.msc and start the *pgAgent* service.
-
-### Create pgAgent Job to Update Database
-To keep the data up to date, the materialized views must be refreshed. So that 
-the data is correct, this should be done in the order they were created. The 
-database also needs to be updated when new studies are created. So that this 
-happens automatically:
-
-- create a pgAgent job with the following settings:
-
-```
-Name: openclinica_fdw_db_refresh
-Enabled: True
-Job Class: Data import
-Host agent: myOCDM_FQDN
-```
-
-
-- create the following job step for this job:
-
-```
-Name: step1_openclinica_fdw
-Enabled: True
-Connection Type: Local
-Database: openclinica_fdw_db
-Kind: SQL
-On Error: Fail
-Definition: 
-    TABLE dm.refresh_matviews_openclinica_fdw
-```
-
-- create additional job steps with the same settings as above, except for 
-*Name* and *Definition*, as follows:
-
-```
-Name: step2_dm
-Definition:
-    /* set query planner params that improve execution time */
-    SET LOCAL seq_page_cost = 0.25; /* affects dm.metadata */
-    SET LOCAL join_collapse_limit = 1; /* affects dm.clinicaldata */
-    TABLE dm.refresh_matviews_dm;
-```
-```
-Name: step3_study
-Definition:
-    TABLE dm.refresh_matviews_study
-```
-```
-Name: step4_rebuild_study
-Definition: 
-    SELECT openclinica_fdw.dm_drop_study_schema_having_new_definitions();
-    /* next few commands committed individually, otherwise 'out of shared memory' */
-    /* create study schemas that don't already exist */
-    BEGIN;
-    SELECT openclinica_fdw.dm_create_study_schemas();
-    COMMIT;
-    /* create copy of dm matviews in for each study, filtered for that study */
-    BEGIN;
-    SELECT openclinica_fdw.dm_create_study_common_matviews();
-    COMMIT;
-    /* create item group matviews */
-    BEGIN;
-    SELECT openclinica_fdw.dm_create_study_itemgroup_matviews();
-    COMMIT;
-    /* create item group aliases views */
-    BEGIN;
-    SELECT openclinica_fdw.dm_create_study_itemgroup_matviews(TRUE);
-    COMMIT;
-    /* create study roles */
-    SELECT openclinica_fdw.dm_create_study_role();
-    /* grant access to the study schema to the study role */
-    SELECT openclinica_fdw.dm_grant_study_schema_access_to_study_role();
-    /* if built with datamart_admin_role_name not set to the default of 
-       'dm_admin', the role name must be provided as a string in the following 
-       function, e.g. SELECT dm_reassign_owner_study_matviews('myrolename');
-    */
-    SELECT dm_reassign_owner_study_matviews();
-```
-```
-Name: step5_user_management
-Definition:
-    TABLE dm.user_management_functions;
-```
-
-- create a schedule for the pgAgent job, with the following settings:
-
-```
-Name: openclinica_fdw_db_refresh_schedule
-Enabled: True
-Start: theCurrentDate
-End: Blank
-Days: All
-Month Days: All
-Months: All
-Hours: All
-Minutes: 30
-```
-
-The scheduled frequency should be adjusted depending on the time the job takes 
-to complete, and how much performance impact there is on the live server.
