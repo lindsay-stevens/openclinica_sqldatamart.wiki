@@ -59,8 +59,8 @@ The "-t" parameter is the how often, in seconds, that the pgAgent service
 will connect to the database to check for scheduled or requested jobs. The 
 above setting of 600 is every 10 minutes. If "postgresql.conf" has logging of 
 all statements logging turned on, the pgAgent polling connections will generate 
-about 500kB of largely useless log data, so the frequency should be appropriate 
-to the jobs created.
+about 500kB of largely useless log data per day, so the frequency should be 
+appropriate to the jobs created.
 
 
 ## Start the postgres *pgAgent* service
