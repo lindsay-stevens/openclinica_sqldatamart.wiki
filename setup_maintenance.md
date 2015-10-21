@@ -51,8 +51,15 @@ GRANT dm_admin TO myDomainServiceAccountName;
   Administrator command prompt and entering the following command.
 
 ```
-sc config pgAgent binPath= "C:\Program Files (x86)\pgAgent\bin\pgagent.exe RUN pgAgent host=localhost port=5433 user=myDomainServiceAccountName dbname=postgres"
+sc config pgAgent binPath= "C:\Program Files (x86)\pgAgent\bin\pgagent.exe RUN pgAgent -t 600 host=localhost port=5433 user=myDomainServiceAccountName dbname=postgres"
 ```
+
+
+The "-t" parameter is the how often, in seconds, that the pgAgent service 
+will connect to the database to check for scheduled or requested jobs. The 
+above setting of 600 is every 10 minutes. If "postgresql.conf" has logging of 
+all statements logging turned on, this will generate about 500kB of largely 
+useless log data, so the frequency should be appropriate to the jobs created.
 
 
 ## Start the postgres *pgAgent* service
