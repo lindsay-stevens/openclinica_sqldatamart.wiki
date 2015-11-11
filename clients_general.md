@@ -57,8 +57,21 @@ ODBC connection strings use the following syntax (adjust each parameter as
 appropriate):
 
 ```
-"DRIVER={PostgreSQL Unicode(x64)};DATABASE=openclinica_fdw_db;SERVER=myOCDM_FQDN;PORT=myOCDM_port;SSLmode=verify-full;TextAsLongVarchar=0;UseDeclareFetch=1"
+"DRIVER={PostgreSQL Unicode(x64)};DATABASE=openclinica_fdw_db;SERVER=myOCDM_FQDN;PORT=myOCDM_port;SSLmode=verify-full;TextAsLongVarchar=0;UseDeclareFetch=0"
 ```
+
+To explain these settings:
+- DRIVER: how to connect. In this case, using the PostgreSQL ODBC driver.
+- DATABASE: the name of the database to connect to.
+- SERVER: the name of the machine where OCDM is located.
+- PORT: the TCP port that OCDM is listening on.
+- SSLmode=verify-full: always verify the certificate presented by OCDM.
+- TextAsLongVarchar=0: don't interpret PostgreSQL TEXT columns in Access as MEMO.
+- UseDeclareFetch=0: don't try to speed up data retrieval by fetching 100 rows 
+  at a time. If using SSPI authentication, this will cause a new connection to 
+  be opened for every 100 rows in a query, which can be a problem if the 
+  server setting max_connections is set low.
+
 
 #### FileDSNs
 FileDSNs use the following syntax (adjust each parameter as appropriate):
@@ -73,7 +86,7 @@ SERVER=myOCDM_FQDN
 PORT=myOCDM_Port
 SSLmode=verify-full
 TextAsLongVarchar=0
-UseDeclareFetch=1
+UseDeclareFetch=0
 ```
 
 - Do the same for the 32 bit driver, create a file named *ocdm-x86.dsn*, with the following difference:
